@@ -202,3 +202,150 @@ Implementation plan approval received from human gate.
 - Recorded By: implementation-planner
 
 **Current Stage Outcome:** IMPLEMENTATION PLAN APPROVED — **READY FOR IMPLEMENTATION HANDOFF**.
+
+---
+
+## Scoped Implementation Plan Addendum — SC-LOCAL-RUN-001 (Minimal Local Entrypoint + Local Runnability)
+
+## Scoped Artifact Metadata
+- Scoped Change ID: `SC-LOCAL-RUN-001`
+- Requirements Baseline: `expense-tracker/docs/sdlc/requirements.md` (Scoped section **APPROVED**)
+- Architecture Baseline: `expense-tracker/docs/sdlc/architecture.md` (Scoped addendum present)
+- Design Review Baseline: `expense-tracker/docs/sdlc/design-review.md` (Scoped addendum **PASS**)
+- Scoped Plan Owner: implementation-planner
+- Scoped Plan Status: **APPROVED**
+- Last Updated: 2026-12-01
+
+## Scoped Planning Notes
+- This addendum is limited to local app runnability and keeps existing expense behavior unchanged.
+- Independent lifecycle stages (Code Review, Final Verification) are intentionally excluded from scoped implementation tasks.
+- Design-review observation DR-003 is incorporated by defining explicit command-driven evidence expectations in scoped tasks.
+
+## Scoped Dependency Graph
+- `IMP-SC-001` (no deps)
+- `IMP-SC-002` depends on `IMP-SC-001`
+- `IMP-SC-003` depends on `IMP-SC-001`
+- `IMP-SC-004` depends on `IMP-SC-002`, `IMP-SC-003`
+
+## Scoped Task Breakdown
+
+### IMP-SC-001 — Create minimal local app entrypoint
+- **Objective:** Add one minimal startup module under `expense-tracker/src/` that can start the app locally with deterministic host/port defaults and override support.
+- **Traceability:** FR-SC-001, NFR-SC-001, NFR-SC-003, AC-SC-001.
+- **Dependencies:** None.
+- **Priority:** P1.
+- **Readiness:** **READY**.
+- **Execution Status:** ACCEPTED — DONE.
+- **Scope:** Entrypoint module, startup configuration parsing, and fail-fast startup validation/error handling.
+- **Acceptance checks:**
+  1. Entrypoint command invokes app startup without introducing new business features.
+  2. Default host/port are deterministic and documented in code-level config surface.
+  3. Invalid startup configuration returns non-zero exit with clear actionable message.
+- **Evidence expectations:** Entrypoint file diff, startup command output (success case), startup command output (invalid-config failure case with non-zero exit).
+- **Risks:** Over-expanding startup logic beyond composition-only behavior.
+
+#### Acceptance Record
+- Gate Event Timestamp: `2026-12-01T14:15:04.122+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-001"`
+- Recorded By: implementation-engineer
+
+### IMP-SC-002 — Wire existing app routes into local server startup
+- **Objective:** Ensure the new entrypoint composes the existing app/routes so at least one approved expense endpoint is reachable when running locally.
+- **Traceability:** FR-SC-002, AC-SC-002, AC-SC-003, NFR-SC-001.
+- **Dependencies:** IMP-SC-001.
+- **Priority:** P1.
+- **Readiness:** **READY**.
+- **Execution Status:** ACCEPTED — DONE (CR-002 REWORK ACCEPTED).
+- **Scope:** Startup composition/wiring only; no changes to approved expense behavior contracts.
+- **Acceptance checks:**
+  1. Local server starts and serves existing expense route(s).
+  2. Route reachability is proven via local HTTP check(s) against running process.
+  3. No behavior changes to approved add-expense flow contracts are introduced.
+- **Evidence expectations:** Local run log showing listen state, HTTP check output for selected expense endpoint, focused regression test output for existing approved behavior.
+- **Risks:** Accidental route registration drift or behavior regression while wiring startup.
+
+#### Acceptance Record
+- Gate Event Timestamp: `2026-12-01T14:22:13.314+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-002"`
+- Recorded By: implementation-engineer
+
+#### Rework Acceptance Record (CR-002)
+- Gate Event Timestamp: `2026-12-01T14:45:32.302+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept CR-002 rework for IMP-SC-002 and IMP-SC-004"`
+- Recorded Impact: CR-002 rework accepted for `IMP-SC-002`; status remains **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+
+### IMP-SC-003 — Add explicit local run instructions
+- **Objective:** Document exact local run command, defaults, overrides, and startup-failure troubleshooting in repository documentation.
+- **Traceability:** FR-SC-003, FR-SC-004, AC-SC-004, AC-SC-005, NFR-SC-002, NFR-SC-003.
+- **Dependencies:** IMP-SC-001.
+- **Priority:** P1.
+- **Readiness:** **READY**.
+- **Execution Status:** ACCEPTED — DONE.
+- **Scope:** README/app-local documentation updates only for local execution.
+- **Acceptance checks:**
+  1. Docs provide one copy-paste runnable startup command.
+  2. Defaults and override method (env/args) are explicitly documented.
+  3. Failure troubleshooting section maps common startup errors to actionable steps.
+- **Evidence expectations:** Documentation diff and command transcript confirming docs match runnable behavior.
+- **Risks:** Documentation drift from implemented command/config behavior.
+
+#### Acceptance Record
+- Gate Event Timestamp: `2026-12-01T14:27:21.815+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-003"`
+- Recorded By: implementation-engineer
+
+### IMP-SC-004 — Capture scoped local run evidence bundle
+- **Objective:** Execute and record the minimal scoped evidence set proving local runnability and non-regression intent for this change.
+- **Traceability:** AC-SC-001, AC-SC-002, AC-SC-003, AC-SC-005; DR-003.
+- **Dependencies:** IMP-SC-002, IMP-SC-003.
+- **Priority:** P2.
+- **Readiness:** **READY**.
+- **Execution Status:** ACCEPTED — DONE (CR-002 REWORK ACCEPTED).
+- **Scope:** Implementation-stage evidence capture only (commands/results) tied to scoped acceptance; no independent review stage duplication.
+- **Acceptance checks:**
+  1. Recorded command starts app locally and shows successful startup.
+  2. Recorded command/check proves endpoint reachability against running process.
+  3. Recorded focused regression check confirms prior approved behavior remains intact.
+  4. Recorded failure-path startup check demonstrates clear error + non-zero exit.
+- **Evidence expectations:** Command list with exact invocations, captured output snippets with timestamps, and pass/fail mapping to AC-SC-001..005.
+- **Risks:** Inconsistent evidence format between runs if commands are not captured verbatim.
+
+#### Acceptance Record
+- Gate Event Timestamp: `2026-12-01T14:34:16.931+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-004"`
+- Recorded By: implementation-engineer
+
+#### Rework Acceptance Record (CR-002)
+- Gate Event Timestamp: `2026-12-01T14:45:32.302+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept CR-002 rework for IMP-SC-002 and IMP-SC-004"`
+- Recorded Impact: CR-002 rework accepted for `IMP-SC-004`; status remains **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+
+## Scoped Readiness Summary
+- **READY:** None
+- **BLOCKED:** None
+- **IMPLEMENTED — PENDING HUMAN ACCEPTANCE:** None
+- **DONE (Accepted):** IMP-SC-001, IMP-SC-002, IMP-SC-003, IMP-SC-004
+
+## Scoped Dependency Integrity Check
+- No circular dependencies identified.
+- No BLOCKED scoped tasks remain.
+- All READY scoped tasks have no unmet prerequisite dependencies.
+
+## Scoped Human Gate
+- Scoped implementation plan approval received for `SC-LOCAL-RUN-001`.
+
+### Scoped Approval Evidence (Auditable)
+- Gate Event Timestamp: `2026-12-01T14:07:50.210+05:30`
+- Approval Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Approval Statement: `"I approve scoped implementation plan SC-LOCAL-RUN-001"`
+- Recorded By: implementation-planner
+
+**Current Scoped Stage Outcome:** SCOPED IMPLEMENTATION PLAN APPROVED — **READY FOR IMPLEMENTATION HANDOFF**.

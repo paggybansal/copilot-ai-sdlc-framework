@@ -6,7 +6,7 @@
 - SDLC Artifact Directory: `expense-tracker/docs/sdlc/`
 - Source Reference: `CODEMIECAP-9`
 - Requirements Baseline: `expense-tracker/docs/sdlc/requirements.md` (APPROVED)
-- Architecture Status: **APPROVED**
+- Architecture Status: **APPROVED (Base: CODEMIECAP-9) / APPROVED (Scoped: SC-LOCAL-RUN-001)**
 - Last Updated: 2026-12-01
 
 ## 1) Scope and Architecture Drivers
@@ -250,3 +250,85 @@ Minimum test layers:
 Architecture is approved and ready for Implementation Planning.
 
 **Current Stage Outcome:** ARCHITECTURE APPROVED — proceed to Implementation Planning.
+
+---
+
+## 20) Scoped Architecture Addendum — SC-LOCAL-RUN-001 (Minimal Local Entrypoint)
+
+### 20.1 Scope and State
+- Scoped Change ID: `SC-LOCAL-RUN-001`
+- Requirements Source: `expense-tracker/docs/sdlc/requirements.md` (scoped FR-SC/NFR-SC/AC-SC set)
+- Scoped Architecture State: **APPROVED**
+- Approval State: **APPROVED** (explicit human gate approval recorded)
+
+### 20.2 Scoped Drivers and Constraints
+- Add the smallest possible runnable application entrypoint for local developer execution.
+- Reuse existing expense routes/handlers without changing approved business behavior.
+- Document one clear local run command and local defaults.
+- Fail fast on startup misconfiguration with actionable error output and non-zero exit.
+- Keep scope local-only; no production deployment guarantees introduced.
+
+### 20.3 Entrypoint Approach (Selected)
+1. Add one dedicated startup module inside `expense-tracker/src/` (for example `main.py` or equivalent framework-native app runner file).
+2. Entrypoint bootstraps the existing web app object and mounts already-implemented routes.
+3. Use deterministic local defaults:
+   - Host default: `127.0.0.1`
+   - Port default: `8000`
+   - Overrides from standard inputs (environment variables and/or command arguments).
+4. Keep startup code thin (composition only): no new domain logic, no new product policy behavior.
+
+Rationale: satisfies FR-SC-001/002/003 with minimal surface area and lowest regression risk.
+
+### 20.4 Runtime Flow
+1. Developer runs documented command.
+2. Entrypoint reads local config inputs and validates them.
+3. Entrypoint initializes app + route registration.
+4. If initialization succeeds, local server starts and listens on configured host/port.
+5. Existing routes (including expense flow endpoints) are reachable through the running process.
+6. If initialization fails, startup aborts immediately with clear error output and non-zero exit.
+
+### 20.5 Dependencies and Configuration
+- Runtime dependency set remains current application stack (Python 3.11+ and existing web framework/tooling).
+- No new external service dependency required for startup.
+- Local run instruction must be added to repository docs used by developers (README and/or app-local run section).
+- Required runtime inputs must be explicitly named in run docs, including defaults and override examples.
+
+### 20.6 Startup Error Handling
+- Validate startup configuration before binding server (port type/range, required app settings as applicable).
+- On failure:
+  - print concise actionable message (what is wrong + how to fix),
+  - return non-zero process exit,
+  - avoid stacktrace-only failure as sole signal for expected configuration errors.
+- Unexpected exceptions may still be logged for debugging, but user-facing startup error text remains clear.
+
+### 20.7 Non-Regression Design Guardrails
+- Preserve all previously approved CODEMIECAP-9 behavior unchanged (validation/auth/messages/user-scoping).
+- Entrypoint must only expose existing routes; no functional expansion.
+- Keep authentication and data isolation enforcement in existing layers.
+- Validate scoped change with focused checks:
+  - app starts from documented command,
+  - at least one existing expense endpoint reachable,
+  - existing acceptance-intent behaviors remain intact.
+
+### 20.8 Scoped Traceability (FR-SC / NFR-SC / AC-SC)
+| Scoped Requirement | Architecture Realization |
+|---|---|
+| FR-SC-001 | Single minimal startup module under `expense-tracker/src/` providing runnable app entrypoint. |
+| FR-SC-002 | Entrypoint composes existing app/routes without domain-behavior changes. |
+| FR-SC-003 | Documented local run command + defaults/overrides in repository docs. |
+| FR-SC-004 | Startup preflight validation + actionable error output + non-zero exit on failure. |
+| NFR-SC-001 | Thin composition-only entrypoint; no new product features. |
+| NFR-SC-002 | Local-run objective only; no production runtime commitments added. |
+| NFR-SC-003 | Deterministic host/port defaults with standard override inputs. |
+| AC-SC-001 | Documented command starts local app with dependencies installed. |
+| AC-SC-002 | Existing expense endpoint reachable after startup. |
+| AC-SC-003 | Prior approved behavior preserved (non-regression checks required). |
+| AC-SC-004 | Run instructions present and sufficient without code inspection. |
+| AC-SC-005 | Invalid startup conditions fail fast with clear errors. |
+
+### 20.9 Scoped Architecture Approval Record (Human Gate)
+- Scoped Approval Gate: Architecture Approval (`SC-LOCAL-RUN-001`)
+- Scoped Approval Status: **APPROVED**
+- Approved By: Human gate event (explicit)
+- Scoped Approval Evidence: `"I approve scoped architecture SC-LOCAL-RUN-001"`
+- Scoped Approval Timestamp: `2026-12-01T14:06:19.052+05:30`

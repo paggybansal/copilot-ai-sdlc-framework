@@ -231,3 +231,167 @@
 - Decision Recorded: IMP-007 accepted; status moved to **ACCEPTED — DONE**.
 - Recorded By: implementation-engineer
 
+## IMP-SC-001 — Create minimal local app entrypoint
+- Status: **ACCEPTED — DONE**
+- Timestamp: 2026-12-01
+
+### Summary of changes
+- Added minimal local startup module: `expense-tracker/src/expense_tracker/main.py`.
+- Implemented deterministic defaults with override support:
+  - default host: `127.0.0.1`
+  - default port: `8000`
+  - overrides: `--host`, `--port`, `EXPENSE_TRACKER_HOST`, `EXPENSE_TRACKER_PORT`
+- Added fail-fast startup validation for invalid/empty host and invalid port values with clear actionable error text and non-zero exits.
+- Added minimal local HTTP server runtime with startup banner and `/health` endpoint to confirm process reachability.
+- Added focused tests for startup configuration parsing and bind-failure non-zero behavior: `expense-tracker/tests/test_local_entrypoint.py`.
+
+### Verification evidence
+- Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_local_entrypoint.py -v`
+- Result: PASS (`5 tests`)
+- Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest discover -s expense-tracker\tests -v`
+- Result: PASS (`32 tests`)
+- Command (startup success): `$env:PYTHONPATH='expense-tracker\src'; python -m expense_tracker.main --host 127.0.0.1 --port 8012`
+- Result: PASS (startup output: `Expense Tracker local app listening on http://127.0.0.1:8012`)
+- Command (reachability check while running): `Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8012/health' -TimeoutSec 5`
+- Result: PASS (`STATUS=200`, `BODY=ok`)
+- Command (invalid-config failure): `$env:PYTHONPATH='expense-tracker\src'; python -m expense_tracker.main --port invalid`
+- Result: PASS (stderr shows actionable config error; process exited with code `2`)
+
+### Acceptance mapping evidence (scoped)
+- AC-SC-001: documented entrypoint command starts local app process with deterministic host/port defaults.
+- NFR-SC-001: implementation remains composition-only startup foundation with no business-flow behavior changes.
+- NFR-SC-003: startup supports deterministic defaults plus explicit env/CLI overrides.
+
+### Human acceptance evidence
+- Gate Event Timestamp: `2026-12-01T14:15:04.122+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-001"`
+- Decision Recorded: IMP-SC-001 accepted; status moved to **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+
+## IMP-SC-002 — Wire existing app routes into local server startup
+- Status: **ACCEPTED — DONE**
+- Timestamp: 2026-12-01
+
+### Summary of changes
+- Updated `expense_tracker.main` startup composition to wire existing approved expense handlers into the local HTTP server.
+- Added local route dispatching for:
+  - `GET /expenses/new` (existing add-expense form handler),
+  - `POST /expenses/new` (existing validation + transactional create flow handler),
+  - `GET /expenses` (existing user-scoped list handler),
+  - `GET /health` (existing health probe).
+- Kept startup scope minimal/composition-only by reusing existing `expense_tracker.web.expenses` handlers and existing persistence schema setup; no changes made to approved add-expense business contracts.
+- Added focused local-entrypoint tests proving route wiring and POST flow integration.
+
+### Verification evidence
+- Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_local_entrypoint.py -v`
+- Result: PASS (`7 tests`)
+- Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_expense_routes.py -v`
+- Result: PASS (`9 tests`) — focused regression for approved add-expense route contracts.
+- Command: `New-Item -ItemType Directory -Force -Path 'expense-tracker\docs\sdlc\evidence' | Out-Null; $env:PYTHONPATH='expense-tracker\src'; $stdout='expense-tracker\docs\sdlc\evidence\imp-sc-002-startup.log'; $stderr='expense-tracker\docs\sdlc\evidence\imp-sc-002-startup.err'; if (Test-Path $stdout) { Remove-Item $stdout -Force }; if (Test-Path $stderr) { Remove-Item $stderr -Force }; $proc = Start-Process python -ArgumentList '-m','expense_tracker.main','--host','127.0.0.1','--port','8013' -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr; $response = $null; for ($i=0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 250; try { $response = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8013/expenses/new' -TimeoutSec 2; break } catch { if ($proc.HasExited) { break } } }; if ($null -eq $response) { Write-Output 'HTTP_CHECK=FAILED' } else { Write-Output ('HTTP_STATUS=' + [string]$response.StatusCode); Write-Output ('HTTP_BODY_HAS_ADD_EXPENSE=' + [string]($response.Content -like '*Add Expense*')) }; if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }; Wait-Process -Id $proc.Id -ErrorAction SilentlyContinue; if (Test-Path $stdout) { Get-Content $stdout } ; if (Test-Path $stderr) { Get-Content $stderr }`
+- Result: PASS (`HTTP_STATUS=200`, `HTTP_BODY_HAS_ADD_EXPENSE=True`, startup log contains `Expense Tracker local app listening on http://127.0.0.1:8013`)
+
+### Acceptance mapping evidence (scoped)
+- AC-SC-002: verified existing expense endpoint reachability on running local process (`GET /expenses/new` returned `200`).
+- AC-SC-003: approved add-expense behavior regression checks remained passing (`test_expense_routes.py`).
+- FR-SC-002 / NFR-SC-001: route wiring implemented by composing existing handlers only in startup layer; no behavior-contract changes in route/service/validation modules.
+
+### Human acceptance evidence
+- Gate Event Timestamp: `2026-12-01T14:22:13.314+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-002"`
+- Decision Recorded: IMP-SC-002 accepted; status moved to **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+
+## IMP-SC-003 — Add explicit local run instructions
+- Status: **ACCEPTED — DONE**
+- Timestamp: 2026-12-01
+
+### Summary of changes
+- Added app-local run documentation: `expense-tracker/README.md`.
+- Documented one copy-paste runnable startup command from repository root.
+- Documented deterministic startup defaults (`127.0.0.1:8000`) and explicit override methods (`EXPENSE_TRACKER_HOST`, `EXPENSE_TRACKER_PORT`, `--host`, `--port`) including precedence note that CLI args override env values.
+- Added startup troubleshooting mappings for common failures:
+  - empty host validation failure,
+  - invalid port value/range validation failure,
+  - socket bind failure (port already in use / unavailable).
+
+### Verification evidence
+- Command: `New-Item -ItemType Directory -Force -Path 'expense-tracker\docs\sdlc\evidence' | Out-Null; $env:PYTHONPATH='expense-tracker\src'; $stdout='expense-tracker\docs\sdlc\evidence\imp-sc-003-startup.log'; $stderr='expense-tracker\docs\sdlc\evidence\imp-sc-003-startup.err'; if (Test-Path $stdout) { Remove-Item $stdout -Force }; if (Test-Path $stderr) { Remove-Item $stderr -Force }; $proc = Start-Process python -ArgumentList '-m','expense_tracker.main' -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr; $response = $null; for ($i=0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 250; try { $response = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 2; break } catch { if ($proc.HasExited) { break } } }; if ($null -eq $response) { Write-Output 'HTTP_CHECK=FAILED' } else { Write-Output ('HTTP_STATUS=' + [string]$response.StatusCode); Write-Output ('HTTP_BODY=' + $response.Content) }; if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }; Wait-Process -Id $proc.Id -ErrorAction SilentlyContinue; if (Test-Path $stdout) { Get-Content $stdout } ; if (Test-Path $stderr) { Get-Content $stderr }`
+- Result: PASS (`HTTP_STATUS=200`, `HTTP_BODY=ok`, startup log contains `Expense Tracker local app listening on http://127.0.0.1:8000`)
+
+### Acceptance mapping evidence (scoped)
+- AC-SC-004 / FR-SC-003: `expense-tracker/README.md` now provides sufficient local run instructions with one copy-paste command plus defaults and override examples.
+- AC-SC-005 / FR-SC-004: troubleshooting section maps startup failure messages to clear corrective actions.
+- NFR-SC-002 / NFR-SC-003: docs are local-run focused with deterministic defaults and standard local override inputs.
+
+### Human acceptance evidence
+- Gate Event Timestamp: `2026-12-01T14:27:21.815+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-003"`
+- Decision Recorded: IMP-SC-003 accepted; status moved to **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+
+## IMP-SC-004 — Capture scoped local run evidence bundle
+- Status: **ACCEPTED — DONE**
+- Timestamp: 2026-12-01
+
+### Summary of changes
+- Captured scoped evidence bundle for local runnability and non-regression intent using exact command transcripts and outputs.
+- Persisted startup stdout/stderr evidence files for repeatable audit:
+  - `expense-tracker/docs/sdlc/evidence/imp-sc-004-startup.log`
+  - `expense-tracker/docs/sdlc/evidence/imp-sc-004-startup.err`
+
+### Verification evidence
+- Command: `New-Item -ItemType Directory -Force -Path 'expense-tracker\docs\sdlc\evidence' | Out-Null; $env:PYTHONPATH='expense-tracker\src'; $stdout='expense-tracker\docs\sdlc\evidence\imp-sc-004-startup.log'; $stderr='expense-tracker\docs\sdlc\evidence\imp-sc-004-startup.err'; if (Test-Path $stdout) { Remove-Item $stdout -Force }; if (Test-Path $stderr) { Remove-Item $stderr -Force }; $ts = Get-Date -Format o; $proc = Start-Process python -ArgumentList '-m','expense_tracker.main','--host','127.0.0.1','--port','8014' -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr; $response = $null; for ($i=0; $i -lt 24; $i++) { Start-Sleep -Milliseconds 250; try { $response = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8014/expenses/new' -TimeoutSec 2; break } catch { if ($proc.HasExited) { break } } }; Write-Output ('TIMESTAMP=' + $ts); if ($null -eq $response) { Write-Output 'HTTP_CHECK=FAILED' } else { Write-Output ('HTTP_STATUS=' + [string]$response.StatusCode); Write-Output ('HTTP_BODY_HAS_ADD_EXPENSE=' + [string]($response.Content -like '*Add Expense*')) }; if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }; Wait-Process -Id $proc.Id -ErrorAction SilentlyContinue; if (Test-Path $stdout) { Write-Output '---STDOUT---'; Get-Content $stdout }; if (Test-Path $stderr) { $errContent = Get-Content $stderr; if ($errContent) { Write-Output '---STDERR---'; $errContent } }`
+- Result: PASS (`TIMESTAMP=2026-12-01T14:29:57.7106847+05:30`, `HTTP_STATUS=200`, `HTTP_BODY_HAS_ADD_EXPENSE=True`, startup log contains `Expense Tracker local app listening on http://127.0.0.1:8014`).
+- Command (focused regression): `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_expense_routes.py -v`
+- Result: PASS (`Ran 9 tests in 0.007s`, `OK`).
+- Command (invalid-config failure path): `$env:PYTHONPATH='expense-tracker\src'; $ts = Get-Date -Format o; $output = python -m expense_tracker.main --port invalid 2>&1; $exitCode = $LASTEXITCODE; Write-Output ('TIMESTAMP=' + $ts); $output | ForEach-Object { $_ }; Write-Output ('EXIT_CODE=' + [string]$exitCode); if ($exitCode -eq 0) { exit 1 }`
+- Result: PASS (`TIMESTAMP=2026-12-01T14:30:43.2717494+05:30`, stderr includes `Invalid startup configuration: port must be an integer between 1 and 65535. Set --port or EXPENSE_TRACKER_PORT.`, `EXIT_CODE=2`).
+
+### Acceptance mapping evidence (scoped)
+- AC-SC-001: startup command executed successfully and printed listening banner.
+- AC-SC-002: endpoint reachability proven against running process (`GET /expenses/new` returned `200` and rendered Add Expense page content).
+- AC-SC-003: focused regression suite for approved add-expense behavior remained passing (`test_expense_routes.py`).
+- AC-SC-005: failure-path startup check produced clear actionable error text with non-zero exit code (`2`).
+
+### Human acceptance evidence
+- Gate Event Timestamp: `2026-12-01T14:34:16.931+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept IMP-SC-004"`
+- Decision Recorded: IMP-SC-004 accepted; status moved to **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+
+## SC-LOCAL-RUN-001 Rework — CR-002 thread-safe local runtime DB usage
+- Task IDs: `IMP-SC-002`, `IMP-SC-004`
+- Status: **ACCEPTED — DONE**
+- Timestamp: 2026-12-01T14:40:18.302+05:30
+
+### Summary of changes
+- Updated local runtime server type in `expense-tracker/src/expense_tracker/main.py` from `ThreadingHTTPServer` to `HTTPServer`.
+- This keeps SQLite usage single-threaded for the shared local runtime connection, removing cross-thread `sqlite3.ProgrammingError` during live `POST /expenses/new`.
+- Added focused regression test in `expense-tracker/tests/test_local_entrypoint.py`:
+  - `test_run_local_server_uses_non_threaded_http_server`
+  - Confirms local runtime boot path uses non-threaded HTTP server behavior.
+
+### Verification evidence
+- Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_local_entrypoint.py -v`
+- Result: PASS (`Ran 8 tests in 0.015s`, `OK`).
+- Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_expense_routes.py -v`
+- Result: PASS (`Ran 9 tests in 0.015s`, `OK`).
+- Command (live local runtime POST flow): `New-Item -ItemType Directory -Force -Path 'expense-tracker\docs\sdlc\evidence' | Out-Null; $env:PYTHONPATH='expense-tracker\src'; $stdout='expense-tracker\docs\sdlc\evidence\cr-002-rework-startup.log'; $stderr='expense-tracker\docs\sdlc\evidence\cr-002-rework-startup.err'; if (Test-Path $stdout) { Remove-Item $stdout -Force }; if (Test-Path $stderr) { Remove-Item $stderr -Force }; $proc = Start-Process python -ArgumentList '-m','expense_tracker.main','--host','127.0.0.1','--port','8016' -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr; $health=$null; for ($i=0; $i -lt 30; $i++) { Start-Sleep -Milliseconds 250; try { $health = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8016/health' -TimeoutSec 2; break } catch { if ($proc.HasExited) { break } } }; $post=$null; $list=$null; if ($null -ne $health) { $body='amount=225.40&category=Food&date=2026-01-16&description=ThreadSafeCheck'; $post = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8016/expenses/new' -Method Post -Body $body -ContentType 'application/x-www-form-urlencoded' -MaximumRedirection 0 -ErrorAction SilentlyContinue; $list = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8016/expenses' -TimeoutSec 5 }; if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }; Wait-Process -Id $proc.Id -ErrorAction SilentlyContinue; if ($null -eq $health) { Write-Output 'HEALTH_CHECK=FAILED' } else { Write-Output ('HEALTH_STATUS=' + [string]$health.StatusCode) }; if ($null -ne $post) { Write-Output ('POST_STATUS=' + [string]$post.StatusCode); Write-Output ('POST_LOCATION=' + [string]$post.Headers.Location) } else { Write-Output 'POST_STATUS=FAILED' }; if ($null -ne $list) { Write-Output ('LIST_STATUS=' + [string]$list.StatusCode); Write-Output ('LIST_HAS_NEW_EXPENSE=' + [string]($list.Content -like '*225.4 | Food | 2026-01-16 | ThreadSafeCheck*')) } else { Write-Output 'LIST_STATUS=FAILED' }; if (Test-Path $stdout) { Write-Output '---STDOUT---'; Get-Content $stdout }; if (Test-Path $stderr) { $err=Get-Content $stderr; if ($err) { Write-Output '---STDERR---'; $err } }`
+- Result: PASS (`HEALTH_STATUS=200`, `POST_STATUS=302`, `POST_LOCATION=/expenses`, `LIST_STATUS=200`, `LIST_HAS_NEW_EXPENSE=True`, startup log contains `Expense Tracker local app listening on http://127.0.0.1:8016`).
+
+### Blocker resolution evidence (CR-002)
+- Before rework, the server dispatched DB requests on request threads while reusing a main-thread SQLite connection.
+- After rework, request handling stays on the server thread with the same connection, preventing cross-thread connection access.
+- Live POST (`/expenses/new`) and follow-up GET (`/expenses`) now execute successfully under local runtime without `sqlite3.ProgrammingError`.
+
+### Human acceptance evidence (CR-002 rework)
+- Gate Event Timestamp: `2026-12-01T14:45:32.302+05:30`
+- Acceptance Source: Human gate event (SC-LOCAL-RUN-001)
+- Exact Acceptance Statement: `"I accept CR-002 rework for IMP-SC-002 and IMP-SC-004"`
+- Decision Recorded: CR-002 rework accepted; statuses for `IMP-SC-002` and `IMP-SC-004` confirmed as **ACCEPTED — DONE**.
+- Recorded By: implementation-engineer
+

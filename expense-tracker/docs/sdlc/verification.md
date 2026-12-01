@@ -73,3 +73,61 @@
 ## Final Decision
 All FR/NFR/AC for CODEMIECAP-9 were verified as **PASS** with no blockers.  
 Stage output: **READY FOR PR PREPARATION**.
+
+---
+
+## Scoped Final Verification Addendum - SC-LOCAL-RUN-001
+
+## Scoped Artifact Metadata
+- Scoped Change ID: `SC-LOCAL-RUN-001`
+- Scope: Minimal local app entrypoint and local runnability
+- Verification Owner: verification-engineer (independent)
+- Verification Date: 2026-12-01
+- Verification Trigger: Code review passed; scoped final verification rerun requested
+
+## Scoped Verification Verdict
+- Scoped Outcome: **PASS**
+- PR Readiness Decision (Scoped): **READY FOR PR PREPARATION**
+- Blocking Findings: **None**
+
+## Scoped Executed Evidence
+1. Scoped rerun test suite (entrypoint + focused regression)  
+   - Command: `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_local_entrypoint.py expense-tracker\tests\test_expense_routes.py -v`  
+   - Result: **PASS (17 tests)** (`Ran 17 tests`, `OK`).
+2. Runtime startup + endpoint reachability rerun  
+   - Command: start `python -m expense_tracker.main --host 127.0.0.1 --port 8022`, then `GET /health` and `GET /expenses/new`  
+   - Result: **PASS** (`HEALTH_STATUS=200`, `NEW_STATUS=200`, `NEW_HAS_ADD_EXPENSE=True`).
+3. Startup failure-path rerun  
+   - Command: `$env:PYTHONPATH='expense-tracker\src'; python -m expense_tracker.main --port invalid`  
+   - Result: **PASS** (stderr includes `Invalid startup configuration: port must be an integer between 1 and 65535. Set --port or EXPENSE_TRACKER_PORT.`, `EXIT_CODE=2`).
+4. Local run instruction verification  
+   - Artifact reviewed: `expense-tracker/README.md`  
+   - Result: **PASS** (copy-paste command present; defaults `127.0.0.1:8000` and override inputs documented).
+
+## Scoped FR Verification (SC-LOCAL-RUN-001)
+| ID | Status | Evidence |
+|---|---|---|
+| FR-SC-001 | PASS | `src/expense_tracker/main.py` runnable via `python -m expense_tracker.main`; scoped rerun tests pass. |
+| FR-SC-002 | PASS | Runtime rerun confirms `/expenses/new` is reachable through running local server (`NEW_STATUS=200`, `NEW_HAS_ADD_EXPENSE=True`). |
+| FR-SC-003 | PASS | `expense-tracker/README.md` contains explicit local run command and configuration guidance. |
+| FR-SC-004 | PASS | Invalid startup config fails fast with clear actionable message and non-zero exit (`2`). |
+
+## Scoped NFR Verification
+| ID | Status | Evidence |
+|---|---|---|
+| NFR-SC-001 | PASS | Startup module remains composition-focused; no product-feature extension observed in scoped checks. |
+| NFR-SC-002 | PASS | Scope and evidence are local execution only (no deployment/runtime production claims added). |
+| NFR-SC-003 | PASS | Deterministic defaults (`127.0.0.1:8000`) and overrides (`EXPENSE_TRACKER_HOST`, `EXPENSE_TRACKER_PORT`, `--host`, `--port`) verified in code/docs/tests. |
+
+## Scoped AC Verification
+| ID | Status | Evidence |
+|---|---|---|
+| AC-SC-001 | PASS | Documented command starts app process successfully in rerun (live startup on `127.0.0.1:8022`). |
+| AC-SC-002 | PASS | Existing expense endpoint `/expenses/new` reachable after startup (`NEW_STATUS=200`). |
+| AC-SC-003 | PASS | Focused non-regression behavior remains passing in scoped rerun (`test_local_entrypoint.py` + `test_expense_routes.py`, 17/17). |
+| AC-SC-004 | PASS | Local run instructions are present and sufficient in `expense-tracker/README.md`. |
+| AC-SC-005 | PASS | Invalid configuration produces clear startup error and non-zero exit. |
+
+## Scoped Final Decision
+All scoped FR/NFR/AC for `SC-LOCAL-RUN-001` are verified as **PASS** with no blockers.  
+Stage output (scoped): **READY FOR PR PREPARATION**.

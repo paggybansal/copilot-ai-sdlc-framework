@@ -7,13 +7,14 @@
 - Run Mode: START
 - Source Type: JIRA
 - Source Reference: `CODEMIECAP-9`
-- Artifact Status: **APPROVED**
+- Artifact Status: **APPROVED (Base Scope: CODEMIECAP-9) / APPROVED (Scoped Change: SC-LOCAL-RUN-001)**
 - Last Updated: 2026-12-01
 
 ## Provenance
 Authoritative requirement inputs for this artifact:
 1. Jira story `CODEMIECAP-9` (summary, description, AC1–AC9, NFR list, scope notes).
 2. Human clarification answers for `Q-001` through `Q-005` (provided in this run on 2026-12-01).
+3. Human scoped change request on 2026-12-01: **"add a minimal app entrypoint and run it locally"**.
 
 ## Source Facts (Condensed)
 - Logged-in users can open `/expenses/new` and submit a new expense.
@@ -73,6 +74,54 @@ Authoritative requirement inputs for this artifact:
 - Shared/family accounts.
 - Export features (CSV/PDF).
 - Recurring expense entry.
+
+---
+
+## Scoped Change — SC-LOCAL-RUN-001 (Minimal App Entrypoint + Local Runnability)
+
+### Scoped Change Provenance
+- Source Type: Human scoped change request (current RESUME run)
+- Source Reference: `"add a minimal app entrypoint and run it locally"`
+- Scope Intent: add the smallest runnable application entrypoint so the existing app behavior can be started and exercised locally.
+
+### Scoped Change Source Facts (Condensed)
+- Current codebase has handlers/tests for expense flows but no runnable server entrypoint.
+- The requested scope is local runnability only, with minimal implementation.
+
+### Scoped Change Functional Requirements
+- **FR-SC-001 (Entrypoint availability):** The system shall provide one minimal app entrypoint within `expense-tracker` that can be invoked locally to start the application process.
+- **FR-SC-002 (Route wiring):** The entrypoint shall expose the already-implemented expense routes/handlers in a running local server context, without changing their approved functional behavior.
+- **FR-SC-003 (Run instruction):** The repository shall include explicit local run instructions for invoking the new entrypoint.
+- **FR-SC-004 (Startup failure visibility):** If startup fails, the process shall exit with a non-zero status and display a clear actionable error message suitable for local developer troubleshooting.
+
+### Scoped Change Non-Functional Requirements
+- **NFR-SC-001 (Minimality):** The entrypoint implementation shall be minimal and avoid introducing new product features beyond local server startup.
+- **NFR-SC-002 (Local-only objective):** This scope targets local execution only and does not add production deployment/runtime guarantees.
+- **NFR-SC-003 (Deterministic local defaults):** The local server startup shall use documented defaults (host/port or equivalent) with override support via standard local configuration inputs (for example environment variables and/or command arguments).
+
+### Scoped Change Acceptance Criteria (Approval Baseline)
+- **AC-SC-001:** Running the documented command starts the app process successfully on a local machine with project dependencies installed.
+- **AC-SC-002:** After startup, at least one existing expense flow endpoint is reachable through the running local app process.
+- **AC-SC-003:** Existing approved expense behavior remains intact (no regression in prior acceptance intent) while introducing the entrypoint.
+- **AC-SC-004:** Local run instructions are present and sufficient for a developer to start the app without reading implementation code.
+- **AC-SC-005:** If startup configuration is invalid or required runtime conditions are missing, startup fails fast with clear error output.
+
+### Scoped Change Out of Scope
+- New business features beyond enabling local startup.
+- Production hosting/deployment, reverse proxying, TLS, or scaling concerns.
+- New authentication/product-policy behavior unrelated to starting the app locally.
+
+### Scoped Change Open Questions
+No material open questions identified for this scoped change request.
+
+### Scoped Change Status
+**APPROVED** (human gate granted for downstream Architecture/Planning for this scoped change).
+
+### Scoped Change Approval Evidence
+- Scoped Change ID: `SC-LOCAL-RUN-001`
+- Approval Timestamp: `2026-12-01T14:04:07.312+05:30`
+- Approval Event: `I approve scoped requirements SC-LOCAL-RUN-001`
+- Decision: Scoped requirements for `SC-LOCAL-RUN-001` are **APPROVED**.
 
 ## Open Questions
 No material open questions remain for this story scope.

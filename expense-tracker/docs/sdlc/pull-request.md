@@ -53,9 +53,7 @@ This PR packages the approved CODEMIECAP-9 implementation for the add-expense st
 - No additional blocking defects identified for PR packaging.
 
 ## Known Risks / Limitations
-1. **Remote PR creation blocked in this run**:
-   - No Git remote is configured (`gh repo view` fails with `no git remotes found`).
-2. Push and PR creation remain blocked until a remote repository is configured for this local clone.
+1. Minor non-blocking route UX consistency note from code review: list/detail login redirect `next` value currently aligns to add-expense route target.
 
 ## PR Readiness Checklist
 - [x] Requirements approved (`requirements.md`)
@@ -68,8 +66,8 @@ This PR packages the approved CODEMIECAP-9 implementation for the add-expense st
 - [x] Changelog prepared (`CHANGELOG.md`)
 - [x] Human approved exact commit + PR payload for this run
 - [x] Changes staged and committed on a non-default feature branch
-- [ ] Branch pushed to configured remote
-- [ ] PR created and read-back verified
+- [x] Branch pushed to configured remote
+- [x] PR created and read-back verified
 
 ## Proposed Commit Details (for human-approved execution)
 - Proposed commit message:
@@ -101,14 +99,12 @@ Implements CODEMIECAP-9 for the Expense Tracker App by adding a complete, authen
 
 ### Known Limitations
 - Minor non-blocking route UX consistency note from code review: list/detail login redirect `next` value currently aligns to add-expense route target.
-- Remote PR was not created in this run due to missing remote/branch readiness and required human approval gate.
 
 ### Reviewer Checklist
 - [ ] Confirm scope matches CODEMIECAP-9 requirements and approved architecture.
 - [ ] Verify validation messages and error-handling behavior meet acceptance criteria.
 - [ ] Verify user-scoped access controls and transaction rollback behavior.
 - [ ] Review coverage and performance evidence artifacts.
-- [ ] Approve feature-branch commit/push and PR creation once remote configuration is ready.
 
 ## Executed Git/PR Actions (post-approval)
 - Explicit human gate received: `go-ahead for git/PR operations`.
@@ -116,10 +112,53 @@ Implements CODEMIECAP-9 for the Expense Tracker App by adding a complete, authen
 - Workspace cleanup executed for generated files: removed `.coverage` and `__pycache__` directories before staging.
 - Staged `expense-tracker/**` and created commit:
   - `8d98a7a` — `feat(expense-tracker): implement CODEMIECAP-9 add-expense workflow`
-- Remote inspection re-run: no configured git remotes (`git remote -v` returns empty).
-- Push operation outcome: **blocked** (no remote target available).
-- PR creation outcome: **blocked** (repository owner/name unresolved without remote; PR not created).
-- PR read-back verification: no PR URL/number available because PR creation was blocked.
+- Updated git remote `origin` to `https://github.com/paggybansal/copilot-ai-sdlc-framework.git`.
+- Push operation outcome: **success**  
+  - `git push -u origin feature/codemiecap-9-add-expense`  
+  - Upstream tracking set and remote branch created.
+- Base branch remediation:
+  - Verified local `main` exists: `git branch --all` and `git log -1 main`.
+  - Verified suitability: `git merge-base --is-ancestor main feature/codemiecap-9-add-expense` → ancestor confirmed.
+  - Pushed base branch: `git push origin main:main` → remote branch created.
+- PR creation retry:
+  - `gh pr create --base main --head feature/codemiecap-9-add-expense ...`
+  - Result: **success** → `https://github.com/paggybansal/copilot-ai-sdlc-framework/pull/1`
+- PR read-back verification (GitHub MCP):
+  - PR `#1` state `open`, title `feat(expense-tracker): implement CODEMIECAP-9 add-expense workflow`
+  - Head `feature/codemiecap-9-add-expense` (`bd1daa0968fb9d05868780c44c3469d537ce7b6e`)
+  - Base `main` (`eef39a6bca888eb1810655535743487f52457da6`)
+  - Repository `paggybansal/copilot-ai-sdlc-framework`, mergeable state `clean`
 
 ## PR Operation Status
-**PULL REQUEST PREPARED — REMOTE CREATION BLOCKED**
+**PULL REQUEST CREATED — READY FOR HUMAN REVIEW**
+
+---
+
+## Scoped PR Preparation Addendum - SC-LOCAL-RUN-001
+
+### Scoped Change Summary
+- Scoped Change ID: `SC-LOCAL-RUN-001`
+- Objective: enable deterministic local run/startup for the Expense Tracker app without expanding product scope.
+- Delta prepared for PR update:
+  - Local app entrypoint: `expense-tracker/src/expense_tracker/main.py`
+  - Focused entrypoint tests: `expense-tracker/tests/test_local_entrypoint.py`
+  - Local run guide: `expense-tracker/README.md`
+  - Scoped SDLC evidence updates in `expense-tracker/docs/sdlc/`
+
+### Scoped Validation Evidence
+- `$env:PYTHONPATH='expense-tracker\src'; python -m unittest expense-tracker\tests\test_local_entrypoint.py expense-tracker\tests\test_expense_routes.py -v`  
+  - Result: **PASS (17 tests)**
+- Local startup + route reachability rerun (`python -m expense_tracker.main --host 127.0.0.1 --port 8022` + HTTP checks)  
+  - Result: **PASS** (`/health` 200, `/expenses/new` 200, page contains "Add Expense")
+- Invalid startup configuration rerun (`--port invalid`)  
+  - Result: **PASS** (clear error on stderr, exit code `2`)
+
+### Scoped Risk Notes
+1. Local entrypoint uses a simple non-threaded `HTTPServer`, suitable for local developer execution only.
+2. The scoped change does not add deployment/runtime production controls; it intentionally remains local-run focused.
+3. Port-binding can fail if already in use; failure path is intentionally explicit and actionable.
+
+### PR Update Intent
+- Update existing PR `#1` (`https://github.com/paggybansal/copilot-ai-sdlc-framework/pull/1`) on head branch `feature/codemiecap-9-add-expense`.
+- Push one incremental scoped-change commit containing local entrypoint/docs/tests and supporting SDLC evidence updates.
+- Avoid duplicate PR creation unless branch/remote constraints prevent updating PR `#1`.
