@@ -54,11 +54,8 @@ This PR packages the approved CODEMIECAP-9 implementation for the add-expense st
 
 ## Known Risks / Limitations
 1. **Remote PR creation blocked in this run**:
-   - Git branch is `main` (default branch), not an isolated feature branch.
    - No Git remote is configured (`gh repo view` fails with `no git remotes found`).
-2. **Human approval gate not available in non-interactive execution**:
-   - Policy requires explicit per-run human approval before staging/committing/pushing/PR creation.
-3. Existing untracked repository state (`expense-tracker/` currently untracked in git status) indicates commit packaging has not yet been performed.
+2. Push and PR creation remain blocked until a remote repository is configured for this local clone.
 
 ## PR Readiness Checklist
 - [x] Requirements approved (`requirements.md`)
@@ -69,8 +66,8 @@ This PR packages the approved CODEMIECAP-9 implementation for the add-expense st
 - [x] Final verification permits PR prep (`verification.md`)
 - [x] PR artifact prepared (`pull-request.md`)
 - [x] Changelog prepared (`CHANGELOG.md`)
-- [ ] Human approved exact commit + PR payload for this run
-- [ ] Changes staged and committed on a non-default feature branch
+- [x] Human approved exact commit + PR payload for this run
+- [x] Changes staged and committed on a non-default feature branch
 - [ ] Branch pushed to configured remote
 - [ ] PR created and read-back verified
 
@@ -112,6 +109,17 @@ Implements CODEMIECAP-9 for the Expense Tracker App by adding a complete, authen
 - [ ] Verify user-scoped access controls and transaction rollback behavior.
 - [ ] Review coverage and performance evidence artifacts.
 - [ ] Approve feature-branch commit/push and PR creation once remote configuration is ready.
+
+## Executed Git/PR Actions (post-approval)
+- Explicit human gate received: `go-ahead for git/PR operations`.
+- Active branch confirmed: `feature/codemiecap-9-add-expense` (non-default feature branch).
+- Workspace cleanup executed for generated files: removed `.coverage` and `__pycache__` directories before staging.
+- Staged `expense-tracker/**` and created commit:
+  - `8d98a7a` — `feat(expense-tracker): implement CODEMIECAP-9 add-expense workflow`
+- Remote inspection re-run: no configured git remotes (`git remote -v` returns empty).
+- Push operation outcome: **blocked** (no remote target available).
+- PR creation outcome: **blocked** (repository owner/name unresolved without remote; PR not created).
+- PR read-back verification: no PR URL/number available because PR creation was blocked.
 
 ## PR Operation Status
 **PULL REQUEST PREPARED — REMOTE CREATION BLOCKED**
